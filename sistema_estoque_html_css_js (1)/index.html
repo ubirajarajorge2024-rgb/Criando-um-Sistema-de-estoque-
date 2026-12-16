@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head> 
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Controle de Estoque</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon">▦</span><div><strong>EstoquePro</strong><small>CONTROLE DE ESTOQUE</small></div></div>
+    <nav><a class="active" href="#painel">▥ <span>Painel</span></a><a href="#produtos">▤ <span>Produtos</span></a></nav>
+    <div class="sidebar-bottom">Sistema local • Versão 1.0</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div><p class="eyebrow">GESTÃO DA LOJA</p><h1>Controle de estoque</h1><p class="subtitle">Acompanhe seus produtos e movimentações em um só lugar.</p></div><span class="today" id="today"></span></header>
+
+    <section class="stats" id="painel">
+      <article class="stat-card"><span class="stat-icon purple">▤</span><div><p>Total de produtos</p><strong id="totalProducts">0</strong></div></article>
+      <article class="stat-card"><span class="stat-icon green">▥</span><div><p>Unidades em estoque</p><strong id="totalUnits">0</strong></div></article>
+      <article class="stat-card"><span class="stat-icon orange">!</span><div><p>Estoque baixo</p><strong id="lowStock">0</strong></div></article>
+      <article class="stat-card"><span class="stat-icon blue">R$</span><div><p>Valor em estoque</p><strong id="stockValue">R$ 0,00</strong></div></article>
+    </section>
+
+    <section class="panel" id="produtos">
+      <div class="section-heading"><div><h2>Produtos cadastrados</h2><p>Cadastre, pesquise, edite e remova produtos.</p></div><button class="primary" id="newProductBtn">＋ Novo produto</button></div>
+      <div class="toolbar"><input id="searchInput" type="search" placeholder="Pesquisar por nome, código ou categoria..."><select id="categoryFilter"><option value="">Todas as categorias</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>CATEGORIA</th><th>QUANTIDADE</th><th>PREÇO UNITÁRIO</th><th>VALOR TOTAL</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="productTable"></tbody></table>
+      <div class="empty" id="emptyState"><div>▤</div><strong>Nenhum produto encontrado</strong><p>Adicione seu primeiro produto para começar.</p></div></div>
+    </section>
+    <footer>EstoquePro • Seus dados ficam salvos neste navegador.</footer>
+  </main>
+
+  <dialog id="productDialog">
+    <form id="productForm">
+      <div class="modal-heading"><div><p class="eyebrow">CADASTRO</p><h2 id="modalTitle">Novo produto</h2></div><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div>
+      <input type="hidden" id="productId">
+      <label>Nome do produto<input id="name" required maxlength="80" placeholder="Ex.: Camiseta básica"></label>
+      <div class="form-grid"><label>Código / SKU<input id="sku" required maxlength="30" placeholder="Ex.: CAM-001"></label><label>Categoria<input id="category" required maxlength="40" placeholder="Ex.: Roupas"></label></div>
+      <div class="form-grid"><label>Quantidade em estoque<input id="quantity" type="number" min="0" step="1" required placeholder="0"></label><label>Estoque mínimo<input id="minimum" type="number" min="0" step="1" required value="5"></label></div>
+      <label>Preço unitário (R$)<input id="price" type="number" min="0" step="0.01" required placeholder="0,00"></label>
+      <p class="form-error" id="formError" role="alert"></p>
+      <div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">Cancelar</button><button class="primary" type="submit">Salvar produto</button></div>
+    </form>
+  </dialog>
+  <script src="script.js"></script>
+</body>
+</html>
