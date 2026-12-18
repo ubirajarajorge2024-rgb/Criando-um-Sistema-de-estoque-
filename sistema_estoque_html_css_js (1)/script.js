@@ -1,117 +1,28 @@
-const STORAGE_KEY = "estoquepro_produtos";
-const $ = (id) => document.getElementById(id);
-const dialog = $("productDialog");
-let products = loadProducts();
-
-function loadProducts() { 
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-  catch { return []; }
-}
-function saveProducts() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-}
-function money(value) {
-  return Number(value).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
-}
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-}
-function render() {
-  const search = $("searchInput").value.trim().toLowerCase();
-  const category = $("categoryFilter").value;
-  const filtered = products.filter(p =>
-    (p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search) || p.category.toLowerCase().includes(search)) &&
-    (!category || p.category === category)
-  );
-  $("totalProducts").textContent = products.length;
-  $("totalUnits").textContent = products.reduce((sum,p)=>sum+p.quantity,0);
-  $("lowStock").textContent = products.filter(p=>p.quantity<=p.minimum).length;
-  $("stockValue").textContent = money(products.reduce((sum,p)=>sum+p.quantity*p.price,0));
-  $("productTable").innerHTML = filtered.map(p => `
-    <tr>
-      <td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.sku)}</td><td>${escapeHTML(p.category)}</td>
-      <td>${p.quantity}</td><td>${money(p.price)}</td><td>${money(p.quantity*p.price)}</td>
-      <td><span class="status ${p.quantity<=p.minimum?'low':'ok'}">${p.quantity<=p.minimum?'Estoque baixo':'Disponível'}</span></td>
-      <td><div class="actions"><button class="action" data-edit="${p.id}">Editar</button><button class="action" data-delete="${p.id}">Excluir</button></div></td>
-    </tr>`).join("");
-  $("emptyState").hidden = filtered.length > 0;
-  const categories = [...new Set(products.map(p=>p.category))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
-  const selected = $("categoryFilter").value;
-  $("categoryFilter").innerHTML = '<option value="">Todas as categorias</option>' + categories.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
-  $("categoryFilter").value = categories.includes(selected) ? selected : "";
-}
-function openNewProduct() {
-  $("productForm").reset();
-  $("productId").value = "";
-  $("minimum").value = 5;
-  $("modalTitle").textContent = "Novo produto";
-  $("formError").textContent = "";
-  dialog.showModal();
-  $("name").focus();
-}
-function editProduct(id) {
-  const p = products.find(item=>item.id===id);
-  if (!p) return;
-  $("productId").value = p.id;
-  $("name").value = p.name;
-  $("sku").value = p.sku;
-  $("category").value = p.category;
-  $("quantity").value = p.quantity;
-  $("minimum").value = p.minimum;
-  $("price").value = p.price;
-  $("modalTitle").textContent = "Editar produto";
-  $("formError").textContent = "";
-  dialog.showModal();
-}
-$("newProductBtn").addEventListener("click", openNewProduct);
-$("closeDialog").addEventListener("click", ()=>dialog.close());
-$("cancelBtn").addEventListener("click", ()=>dialog.close());
-$("searchInput").addEventListener("input", render);
-$("categoryFilter").addEventListener("change", render);
-
-$("productForm").addEventListener("submit", event => {
-  event.preventDefault();
-  const id = $("productId").value;
-  const product = {
-    id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-    name: $("name").value.trim(),
-    sku: $("sku").value.trim(),
-    category: $("category").value.trim(),
-    quantity: Number($("quantity").value),
-    minimum: Number($("minimum").value),
-    price: Number($("price").value)
-  };
-  if (!product.name || !product.sku || !product.category ||
-      !Number.isInteger(product.quantity) || product.quantity < 0 ||
-      !Number.isInteger(product.minimum) || product.minimum < 0 ||
-      !Number.isFinite(product.price) || product.price < 0) {
-    $("formError").textContent = "Confira os campos. Quantidade e estoque mínimo devem ser números inteiros não negativos.";
-    return;
-  }
-  const duplicate = products.some(p=>p.sku.toLowerCase()===product.sku.toLowerCase() && p.id!==id);
-  if (duplicate) {
-    $("formError").textContent = "Já existe um produto cadastrado com esse código / SKU.";
-    return;
-  }
-  if (id) products = products.map(p=>p.id===id ? product : p);
-  else products.push(product);
-  saveProducts();
-  dialog.close();
-  render();
-});
-
-$("productTable").addEventListener("click", event => {
-  const editButton = event.target.closest("[data-edit]");
-  const deleteButton = event.target.closest("[data-delete]");
-  if (editButton) editProduct(editButton.dataset.edit);
-  if (deleteButton) {
-    const p = products.find(item=>item.id===deleteButton.dataset.delete);
-    if (p && confirm(`Deseja realmente excluir "${p.name}"?`)) {
-      products = products.filter(item=>item.id!==p.id);
-      saveProducts();
-      render();
-    }
-  }
-});
-$("today").textContent = new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
-render();
+const PRODUCT_KEY = 'estoquepro_produtos';
+const SALES_KEY = 'estoquepro_vendas';
+const $ = id => document.getElementById(id);
+const dialog = $('productDialog');
+let products = readStorage(PRODUCT_KEY, []).map(p => ({...p, costPrice: Number(p.costPrice ?? p.cost ?? 0), price: Number(p.price || 0), quantity: Number(p.quantity || 0), minimum: Number(p.minimum || 0)}));
+let sales = readStorage(SALES_KEY, []).map(s => ({...s, costPrice: Number(s.costPrice ?? 0), unitPrice: Number(s.unitPrice ?? s.price ?? 0), total: Number(s.total ?? 0), profit: Number(s.profit ?? ((Number(s.unitPrice ?? s.price ?? 0)-Number(s.costPrice ?? 0))*Number(s.quantity ?? 0)))}));
+function readStorage(key, fallback){try{return JSON.parse(localStorage.getItem(key)) ?? fallback}catch{return fallback}}
+function save(){localStorage.setItem(PRODUCT_KEY,JSON.stringify(products));localStorage.setItem(SALES_KEY,JSON.stringify(sales))}
+function money(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dateKey(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+function isToday(s){return dateKey(s.date)===dateKey(new Date())}
+function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('[data-page]').forEach(a=>a.classList.toggle('active',a.dataset.page===name));const titles={painel:'Dashboard',produtos:'Produtos',vendas:'Nova venda',historico:'Histórico de vendas'};$('pageTitle').textContent=titles[name]||'Dashboard';if(name==='vendas')refreshSaleProducts()}
+document.querySelectorAll('[data-page]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showPage(a.dataset.page)}));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
+function renderDashboard(){const todaySales=sales.filter(isToday);$('totalProducts').textContent=products.length;$('totalUnits').textContent=products.reduce((n,p)=>n+p.quantity,0);$('lowStock').textContent=products.filter(p=>p.quantity<=p.minimum).length;$('stockValue').textContent=money(products.reduce((n,p)=>n+p.quantity*p.costPrice,0));$('todayRevenue').textContent=money(todaySales.reduce((n,s)=>n+s.total,0));$('todayProfit').textContent=money(todaySales.reduce((n,s)=>n+s.profit,0));$('todaySales').textContent=todaySales.length;$('totalProfit').textContent=money(sales.reduce((n,s)=>n+s.profit,0));const recent=[...sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);$('recentSalesTable').innerHTML=recent.map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${safe(s.productName)}</td><td>${s.quantity}</td><td>${money(s.total)}</td><td class="profit">${money(s.profit)}</td><td>${safe(s.payment)}</td></tr>`).join('');$('recentSalesEmpty').hidden=recent.length>0}
+function renderProducts(){const search=$('searchInput').value.trim().toLowerCase(),category=$('categoryFilter').value;const filtered=products.filter(p=>(`${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(search))&&(!category||p.category===category));$('productTable').innerHTML=filtered.map(p=>`<tr><td>${safe(p.name)}</td><td>${safe(p.sku)}</td><td>${safe(p.category)}</td><td>${p.quantity}</td><td>${money(p.costPrice)}</td><td>${money(p.price)}</td><td class="${p.price-p.costPrice>=0?'profit':'loss'}">${money(p.price-p.costPrice)}</td><td><span class="status ${p.quantity<=p.minimum?'low':'ok'}">${p.quantity<=p.minimum?'Estoque baixo':'Disponível'}</span></td><td><div class="actions"><button class="action" data-edit="${safe(p.id)}">Editar</button><button class="action" data-delete="${safe(p.id)}">Excluir</button></div></td></tr>`).join('');$('emptyState').hidden=filtered.length>0;const cats=[...new Set(products.map(p=>p.category))].sort((a,b)=>a.localeCompare(b,'pt-BR'));$('categoryFilter').innerHTML='<option value="">Todas as categorias</option>'+cats.map(c=>`<option value="${safe(c)}">${safe(c)}</option>`).join('');$('categoryFilter').value=cats.includes(category)?category:''}
+function refreshSaleProducts(){const current=$('saleProduct').value;const available=products.filter(p=>p.quantity>0);$('saleProduct').innerHTML='<option value="">Selecione um produto</option>'+available.map(p=>`<option value="${safe(p.id)}">${safe(p.name)} — ${p.quantity} un.</option>`).join('');if(available.some(p=>p.id===current))$('saleProduct').value=current;updateSaleSummary()}
+function updateSaleSummary(){const p=products.find(x=>x.id===$('saleProduct').value);const qty=Math.max(0,Number($('saleQuantity').value)||0);$('saleUnitPrice').textContent=p?money(p.price):money(0);$('saleAvailable').textContent=p?p.quantity:0;$('saleTotal').textContent=money(p?p.price*qty:0);$('saleProfit').textContent=money(p?(p.price-p.costPrice)*qty:0);$('saleQuantity').max=p?p.quantity:1}
+function renderSales(){const term=$('salesSearch').value.trim().toLowerCase();const list=[...sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).filter(s=>`${s.productName} ${s.payment}`.toLowerCase().includes(term));$('salesTable').innerHTML=list.map(s=>`<tr><td>${new Date(s.date).toLocaleString('pt-BR')}</td><td>${safe(s.productName)}</td><td>${s.quantity}</td><td>${money(s.unitPrice)}</td><td>${money(s.total)}</td><td>${money(s.costPrice*s.quantity)}</td><td class="${s.profit>=0?'profit':'loss'}">${money(s.profit)}</td><td>${safe(s.payment)}</td></tr>`).join('');$('salesEmpty').hidden=list.length>0}
+function renderAll(){renderDashboard();renderProducts();renderSales();refreshSaleProducts()}
+function openNewProduct(){$('productForm').reset();$('productId').value='';$('minimum').value=5;$('modalTitle').textContent='Novo produto';$('formError').textContent='';dialog.showModal()}
+function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;$('productId').value=p.id;$('name').value=p.name;$('sku').value=p.sku;$('category').value=p.category;$('quantity').value=p.quantity;$('minimum').value=p.minimum;$('costPrice').value=p.costPrice;$('price').value=p.price;$('modalTitle').textContent='Editar produto';$('formError').textContent='';dialog.showModal()}
+$('newProductBtn').addEventListener('click',openNewProduct);$('closeDialog').addEventListener('click',()=>dialog.close());$('cancelBtn').addEventListener('click',()=>dialog.close());$('searchInput').addEventListener('input',renderProducts);$('categoryFilter').addEventListener('change',renderProducts);$('salesSearch').addEventListener('input',renderSales);
+$('productForm').addEventListener('submit',e=>{e.preventDefault();const id=$('productId').value;const p={id:id||crypto.randomUUID?.()||String(Date.now()),name:$('name').value.trim(),sku:$('sku').value.trim(),category:$('category').value.trim(),quantity:Number($('quantity').value),minimum:Number($('minimum').value),costPrice:Number($('costPrice').value),price:Number($('price').value)};if(!p.name||!p.sku||!p.category||!Number.isInteger(p.quantity)||p.quantity<0||!Number.isInteger(p.minimum)||p.minimum<0||!Number.isFinite(p.costPrice)||p.costPrice<0||!Number.isFinite(p.price)||p.price<0){$('formError').textContent='Confira os campos. Quantidade e estoque mínimo devem ser inteiros; preços não podem ser negativos.';return}if(products.some(x=>x.sku.toLowerCase()===p.sku.toLowerCase()&&x.id!==id)){$('formError').textContent='Já existe um produto com esse código / SKU.';return}if(id)products=products.map(x=>x.id===id?p:x);else products.push(p);save();dialog.close();renderAll()});
+$('productTable').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit)editProduct(edit.dataset.edit);if(del){const p=products.find(x=>x.id===del.dataset.delete);if(!p)return;if(sales.some(s=>s.productId===p.id)){alert('Este produto possui vendas no histórico e não pode ser excluído.');return}if(confirm(`Deseja realmente excluir "${p.name}"?`)){products=products.filter(x=>x.id!==p.id);save();renderAll()}}});
+$('saleProduct').addEventListener('change',updateSaleSummary);$('saleQuantity').addEventListener('input',updateSaleSummary);
+$('saleForm').addEventListener('submit',e=>{e.preventDefault();$('saleError').textContent='';const p=products.find(x=>x.id===$('saleProduct').value),qty=Number($('saleQuantity').value),payment=$('paymentMethod').value;if(!p){$('saleError').textContent='Selecione um produto.';return}if(!Number.isInteger(qty)||qty<1){$('saleError').textContent='Informe uma quantidade inteira maior que zero.';return}if(qty>p.quantity){$('saleError').textContent=`Estoque insuficiente. Disponível: ${p.quantity} unidade(s).`;return}const unitPrice=p.price,costPrice=p.costPrice,total=unitPrice*qty,profit=(unitPrice-costPrice)*qty;sales.push({id:crypto.randomUUID?.()||String(Date.now()),productId:p.id,productName:p.name,quantity:qty,unitPrice,costPrice,total,profit,payment,date:new Date().toISOString()});p.quantity-=qty;save();$('saleForm').reset();$('saleQuantity').value=1;renderAll();$('saleError').textContent='Venda registrada com sucesso!';$('saleError').className='success-message';setTimeout(()=>$('saleError').className='form-error',3000)});
+$('today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});renderAll();
