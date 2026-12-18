@@ -1,49 +1,74 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head> 
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Controle de Estoque</title>
-  <link rel="stylesheet" href="style.css">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EstoquePro | Gestão da loja</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-icon">▦</span><div><strong>EstoquePro</strong><small>CONTROLE DE ESTOQUE</small></div></div>
-    <nav><a class="active" href="#painel">▥ <span>Painel</span></a><a href="#produtos">▤ <span>Produtos</span></a></nav>
-    <div class="sidebar-bottom">Sistema local • Versão 1.0</div>
+    <div class="brand"><span class="brand-icon">▦</span><div><strong>EstoquePro</strong><small>GESTÃO DA LOJA</small></div></div>
+    <nav>
+      <a class="active" href="#painel" data-page="painel">▥ <span>Dashboard</span></a>
+      <a href="#produtos" data-page="produtos">▤ <span>Produtos</span></a>
+      <a href="#vendas" data-page="vendas">＋ <span>Nova venda</span></a>
+      <a href="#historico" data-page="historico">▧ <span>Histórico de vendas</span></a>
+    </nav>
+    <div class="sidebar-bottom">EstoquePro • Versão 2.0</div>
   </aside>
-
   <main class="main">
-    <header class="topbar"><div><p class="eyebrow">GESTÃO DA LOJA</p><h1>Controle de estoque</h1><p class="subtitle">Acompanhe seus produtos e movimentações em um só lugar.</p></div><span class="today" id="today"></span></header>
+    <header class="topbar"><div><p class="eyebrow">GESTÃO DA LOJA</p><h1 id="pageTitle">Dashboard</h1><p class="subtitle">Acompanhe os resultados e movimentações da sua loja.</p></div><span class="today" id="today"></span></header>
 
-    <section class="stats" id="painel">
-      <article class="stat-card"><span class="stat-icon purple">▤</span><div><p>Total de produtos</p><strong id="totalProducts">0</strong></div></article>
-      <article class="stat-card"><span class="stat-icon green">▥</span><div><p>Unidades em estoque</p><strong id="totalUnits">0</strong></div></article>
-      <article class="stat-card"><span class="stat-icon orange">!</span><div><p>Estoque baixo</p><strong id="lowStock">0</strong></div></article>
-      <article class="stat-card"><span class="stat-icon blue">R$</span><div><p>Valor em estoque</p><strong id="stockValue">R$ 0,00</strong></div></article>
+    <section class="page active" id="page-painel">
+      <div class="stats">
+        <article class="stat-card"><span class="stat-icon purple">▤</span><div><p>Total de produtos</p><strong id="totalProducts">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon green">▥</span><div><p>Unidades em estoque</p><strong id="totalUnits">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon orange">!</span><div><p>Estoque baixo</p><strong id="lowStock">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon blue">R$</span><div><p>Valor de custo em estoque</p><strong id="stockValue">R$ 0,00</strong></div></article>
+        <article class="stat-card"><span class="stat-icon teal">$</span><div><p>Faturamento de hoje</p><strong id="todayRevenue">R$ 0,00</strong></div></article>
+        <article class="stat-card"><span class="stat-icon pink">↗</span><div><p>Lucro de hoje</p><strong id="todayProfit">R$ 0,00</strong></div></article>
+        <article class="stat-card"><span class="stat-icon violet">▣</span><div><p>Vendas de hoje</p><strong id="todaySales">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon gold">R$</span><div><p>Lucro acumulado</p><strong id="totalProfit">R$ 0,00</strong></div></article>
+      </div>
+      <div class="quick-actions"><button class="primary" data-go="vendas">＋ Registrar venda</button><button class="secondary" data-go="produtos">＋ Cadastrar produto</button></div>
+      <section class="panel"><div class="section-heading"><div><h2>Vendas recentes</h2><p>Resumo das últimas movimentações.</p></div><button class="secondary" data-go="historico">Ver histórico</button></div><div class="table-wrap"><table><thead><tr><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>FATURAMENTO</th><th>LUCRO</th><th>PAGAMENTO</th></tr></thead><tbody id="recentSalesTable"></tbody></table><div class="empty" id="recentSalesEmpty"><strong>Nenhuma venda registrada</strong><p>Registre sua primeira venda para acompanhar os resultados.</p></div></div></section>
     </section>
 
-    <section class="panel" id="produtos">
-      <div class="section-heading"><div><h2>Produtos cadastrados</h2><p>Cadastre, pesquise, edite e remova produtos.</p></div><button class="primary" id="newProductBtn">＋ Novo produto</button></div>
-      <div class="toolbar"><input id="searchInput" type="search" placeholder="Pesquisar por nome, código ou categoria..."><select id="categoryFilter"><option value="">Todas as categorias</option></select></div>
-      <div class="table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>CATEGORIA</th><th>QUANTIDADE</th><th>PREÇO UNITÁRIO</th><th>VALOR TOTAL</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="productTable"></tbody></table>
-      <div class="empty" id="emptyState"><div>▤</div><strong>Nenhum produto encontrado</strong><p>Adicione seu primeiro produto para começar.</p></div></div>
+    <section class="page" id="page-produtos">
+      <section class="panel"><div class="section-heading"><div><h2>Produtos cadastrados</h2><p>Cadastre custo, preço de venda e quantidade em estoque.</p></div><button class="primary" id="newProductBtn">＋ Novo produto</button></div>
+        <div class="toolbar"><input id="searchInput" type="search" placeholder="Pesquisar por nome, código ou categoria..."><select id="categoryFilter"><option value="">Todas as categorias</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>CATEGORIA</th><th>QTD.</th><th>CUSTO</th><th>VENDA</th><th>LUCRO UNIT.</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="productTable"></tbody></table><div class="empty" id="emptyState"><strong>Nenhum produto encontrado</strong><p>Adicione seu primeiro produto para começar.</p></div></div>
+      </section>
     </section>
-    <footer>EstoquePro • Seus dados ficam salvos neste navegador.</footer>
+
+    <section class="page" id="page-vendas">
+      <section class="panel sale-panel"><div class="section-heading"><div><h2>Registrar nova venda</h2><p>Selecione o produto e informe a quantidade vendida.</p></div></div>
+        <form id="saleForm" class="sale-form">
+          <label>Produto<select id="saleProduct" required><option value="">Selecione um produto</option></select></label>
+          <div class="form-grid"><label>Quantidade<input id="saleQuantity" type="number" min="1" step="1" value="1" required></label><label>Forma de pagamento<select id="paymentMethod" required><option value="Dinheiro">Dinheiro</option><option value="PIX">PIX</option><option value="Cartão de débito">Cartão de débito</option><option value="Cartão de crédito">Cartão de crédito</option></select></label></div>
+          <div class="sale-summary"><div><span>Preço unitário</span><strong id="saleUnitPrice">R$ 0,00</strong></div><div><span>Estoque disponível</span><strong id="saleAvailable">0</strong></div><div><span>Total da venda</span><strong id="saleTotal">R$ 0,00</strong></div><div><span>Lucro estimado</span><strong id="saleProfit">R$ 0,00</strong></div></div>
+          <p class="form-error" id="saleError" role="alert"></p><button class="primary" type="submit">Confirmar venda</button>
+        </form>
+      </section>
+    </section>
+
+    <section class="page" id="page-historico">
+      <section class="panel"><div class="section-heading"><div><h2>Histórico de vendas</h2><p>Consulte faturamento e lucro de cada venda registrada.</p></div></div>
+        <div class="toolbar"><input id="salesSearch" type="search" placeholder="Pesquisar por produto ou pagamento..."></div>
+        <div class="table-wrap"><table><thead><tr><th>DATA / HORA</th><th>PRODUTO</th><th>QTD.</th><th>PREÇO UNIT.</th><th>FATURAMENTO</th><th>CUSTO</th><th>LUCRO</th><th>PAGAMENTO</th></tr></thead><tbody id="salesTable"></tbody></table><div class="empty" id="salesEmpty"><strong>Nenhuma venda encontrada</strong><p>As vendas realizadas aparecerão aqui.</p></div></div>
+      </section>
+    </section>
+    <footer>EstoquePro • Os dados ficam salvos neste navegador.</footer>
   </main>
 
-  <dialog id="productDialog">
-    <form id="productForm">
-      <div class="modal-heading"><div><p class="eyebrow">CADASTRO</p><h2 id="modalTitle">Novo produto</h2></div><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div>
-      <input type="hidden" id="productId">
-      <label>Nome do produto<input id="name" required maxlength="80" placeholder="Ex.: Camiseta básica"></label>
-      <div class="form-grid"><label>Código / SKU<input id="sku" required maxlength="30" placeholder="Ex.: CAM-001"></label><label>Categoria<input id="category" required maxlength="40" placeholder="Ex.: Roupas"></label></div>
-      <div class="form-grid"><label>Quantidade em estoque<input id="quantity" type="number" min="0" step="1" required placeholder="0"></label><label>Estoque mínimo<input id="minimum" type="number" min="0" step="1" required value="5"></label></div>
-      <label>Preço unitário (R$)<input id="price" type="number" min="0" step="0.01" required placeholder="0,00"></label>
-      <p class="form-error" id="formError" role="alert"></p>
-      <div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">Cancelar</button><button class="primary" type="submit">Salvar produto</button></div>
-    </form>
-  </dialog>
+  <dialog id="productDialog"><form id="productForm">
+    <div class="modal-heading"><div><p class="eyebrow">CADASTRO</p><h2 id="modalTitle">Novo produto</h2></div><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div>
+    <input type="hidden" id="productId">
+    <label>Nome do produto<input id="name" required maxlength="80" placeholder="Ex.: Camiseta básica"></label>
+    <div class="form-grid"><label>Código / SKU<input id="sku" required maxlength="30" placeholder="Ex.: CAM-001"></label><label>Categoria<input id="category" required maxlength="40" placeholder="Ex.: Roupas"></label></div>
+    <div class="form-grid"><label>Quantidade em estoque<input id="quantity" type="number" min="0" step="1" required placeholder="0"></label><label>Estoque mínimo<input id="minimum" type="number" min="0" step="1" required value="5"></label></div>
+    <div class="form-grid"><label>Preço de custo (R$)<input id="costPrice" type="number" min="0" step="0.01" required placeholder="0,00"></label><label>Preço de venda (R$)<input id="price" type="number" min="0" step="0.01" required placeholder="0,00"></label></div>
+    <p class="hint">O lucro por unidade é calculado como preço de venda menos preço de custo.</p><p class="form-error" id="formError" role="alert"></p>
+    <div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">Cancelar</button><button class="primary" type="submit">Salvar produto</button></div>
+  </form></dialog>
   <script src="script.js"></script>
-</body>
-</html>
+</body></html>
